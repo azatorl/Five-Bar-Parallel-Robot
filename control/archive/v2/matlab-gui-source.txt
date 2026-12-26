@@ -1,4 +1,4 @@
-classdef denem2 < matlab.apps.AppBase
+classdef fivebar_gui_v2 < matlab.apps.AppBase
 
     % Properties that correspond to app components
     properties (Access = public)
@@ -376,7 +376,7 @@ end
     methods (Access = public)
 
         % Construct app
-        function app = denem2
+        function app = fivebar_gui_v2
 
             % Create UIFigure and components
             createComponents(app)

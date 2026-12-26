@@ -1,6 +1,6 @@
 # File inventory
 
-English descriptive filenames are used for standalone files. Native Inventor assembly/part filenames and MATLAB application/class filenames are preserved to avoid breaking dependencies.
+English descriptive filenames are used for standalone files. Native Inventor assembly/part filenames are preserved to avoid breaking dependencies.
 
 | File | Description |
 | --- | --- |
@@ -19,7 +19,7 @@ English descriptive filenames are used for standalone files. Native Inventor ass
 | `control/archive/fivebar_parameters.mat` | Archived MATLAB workspace parameters |
 | `control/archive/v1/fivebar_gui.mlapp` | Original MATLAB App Designer application, version 1 |
 | `control/archive/v1/matlab-gui-source.txt` | Extracted GUI source text |
-| `control/archive/v2/denem2.mlapp` | Original MATLAB App Designer application, version 2 |
+| `control/archive/v2/fivebar_gui_v2.mlapp` | Original MATLAB App Designer application, version 2 |
 | `control/archive/v2/matlab-gui-source.txt` | Extracted GUI source text |
 | `media/README.md` | Folder documentation |
 | `media/matlab-app-designer-v2.png` | Matlab app designer v2 |

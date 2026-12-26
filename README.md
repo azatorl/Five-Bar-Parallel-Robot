@@ -134,18 +134,15 @@ The frame and links were 3D-printed. The ANSYS results show the total deformatio
 ## Getting started
 
 1. **Firmware:** upload `software/fivebar_servo_control/fivebar_servo_control.ino` to an Arduino Uno. Connect the servos to D9 and D10 and power them from a separate 5 V supply with a common ground.
-2. **Control:** open `control/archive/v2/denem2.mlapp` in MATLAB. It connects to COM7 and sends `HOME` at startup, so set your own port first.
+2. **Control:** open `control/archive/v2/fivebar_gui_v2.mlapp` in MATLAB. It connects to COM7 and sends `HOME` at startup, so set your own port first.
 3. **Simulation only:** add `control/reconstructed` to the MATLAB path and run `fivebar_demo`; it never talks to hardware.
 4. **Figures:** `python tools/calibration_vs_ik.py`, `python tools/make_diagrams.py` and `python tools/make_animation.py` rebuild the plots, diagrams and animation.
 
 More detail in the [control implementation notes](docs/control-implementation.md).
 
-## Limitations and future work
+## License
 
-- **Open loop:** adding joint feedback (potentiometers or encoders on the servo axes) would allow closed-loop position control.
-- **Vertical axis only:** Px is fixed at 50 mm; the IK solver already supports the full 2D workspace, so the interface and firmware could be extended to move in x as well.
-- **Calibration:** more calibration points, or solving the IK on the Arduino with a measured servo offset, would remove the 105 mm error and the interpolation steps.
-- **Input checking:** the firmware turns a malformed number into 0 and clamps it; it should reject the command instead.
+The code in `software/`, `control/` and `tools/` is released under the [MIT License](LICENSE). The license does not cover the CAD files, FEA results or other team material.
 
 ## Reference
 
