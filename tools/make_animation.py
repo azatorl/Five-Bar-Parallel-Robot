@@ -2,9 +2,13 @@
 3D animation of the five-bar robot, moved by inverse kinematics.
 
 The geometry is the team CAD assembly (cad/five-bar-robot-assembly.step).
-The joint positions are taken from the bolt locations in the STEP file, and
+The STEP model has its servo axes 120 mm apart; the robot and its code use
+100 mm, so each servo with its driven link is moved 10 mm inwards and the
+plate is narrowed between the servo pockets. The passive links keep their CAD
+geometry. Joint positions come from the bolt locations in the STEP file, and
 every frame solves the inverse kinematics for the commanded end-effector
-height. The motion follows the firmware's vertical commands (Py = 80-120 mm).
+height (the firmware's 80-120 mm range). The panel also shows the servo
+angles that the firmware's calibration table commands.
 
 Usage:
     pip install cadquery-ocp numpy cairocffi
@@ -33,6 +37,11 @@ W, H, FPS, VW = 960, 540, 30, 600
 L_DRIVE, L_PASSIVE = 100.0, 150.0
 INK, INK2, GRID = (0.10, 0.10, 0.10), (0.40, 0.40, 0.40), (0.88, 0.88, 0.88)
 BLUE, ORANGE = (0x25 / 255, 0x7d / 255, 0xe0 / 255), (0xf4 / 255, 0x72 / 255, 0x30 / 255)
+
+SHIFT = 10.0                       # mm each servo group moves inwards (120 -> 100 mm)
+LEFT_GROUP, RIGHT_GROUP = (1, 3, 5, 11, 12), (2, 4, 6, 9, 13)
+# Firmware calibration table (software/fivebar_servo_control)
+CAL_PY, CAL_L, CAL_R = [80, 105, 115, 120], [90, 95, 100, 102], [90, 85, 80, 78]
 
 # Commanded heights (mm) and durations (s): hold, move, hold, ...
 KEYS = [(80, 0.5), (120, 2.5), (120, 0.5), (100, 1.5), (100, 0.3), (80, 1.7), (80, 1.0)]
@@ -119,6 +128,24 @@ def records(tris, colour):
     return rec
 
 
+def adjust_to_100mm(solids):
+    """Move the servo groups inwards and narrow the plate between them."""
+    o1x, o2x = centre(solids[3])[0], centre(solids[4])[0]
+    x_l, x_r = o1x + 25.0, o2x - 25.0      # just inside the servo pockets
+    out = [t.copy() for t in solids]
+    for i in LEFT_GROUP:
+        out[i].reshape(-1, 3)[:, 0] += SHIFT
+    for i in RIGHT_GROUP:
+        out[i].reshape(-1, 3)[:, 0] -= SHIFT
+    p = out[0].reshape(-1, 3)
+    p[:, 0] += np.interp(p[:, 0], [x_l, x_r], [SHIFT, -SHIFT])
+    return out
+
+
+def firmware_angles(py):
+    return int(round(np.interp(py, CAL_PY, CAL_L))), int(round(np.interp(py, CAL_PY, CAL_R)))
+
+
 def heights():
     out, cur = [], KEYS[0][0]
     for target, dur in KEYS:
@@ -142,6 +169,7 @@ def text(cr, x, y, s, size, colour=INK, bold=False, align="left"):
 
 
 def compose(view, py, th1, th2, o1, o2, a, b, p):
+    sl, sr = firmware_angles(py)
     surf = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H)
     data = np.ndarray((H, surf.get_stride() // 4, 4), np.uint8, surf.get_data())
     data[:, :, 0], data[:, :, 1], data[:, :, 2] = 249, 247, 246
@@ -149,12 +177,12 @@ def compose(view, py, th1, th2, o1, o2, a, b, p):
     surf.mark_dirty()
     cr = cairo.Context(surf)
     text(cr, 28, 40, "Five-bar parallel robot · inverse kinematics", 20, INK, True)
-    text(cr, 28, 62, "Team CAD assembly, joints moved by the IK solution", 12, INK2)
+    text(cr, 28, 62, "Team CAD assembly (100 mm servo spacing), joints moved by the IK solution", 12, INK2)
     px = VW + 20
     text(cr, px, 118, "End-effector height Py", 13, INK2)
     text(cr, px, 164, f"{py:5.1f} mm", 40, INK, True)
-    text(cr, px, 192, f"θ1 = {th1:6.1f}°    θ2 = {th2:6.1f}°", 13, INK2)
-    text(cr, px, 212, "Command range 80–120 mm", 13, INK2)
+    text(cr, px, 192, f"IK link angles   θ1 = {th1:5.1f}°   θ2 = {th2:5.1f}°", 13, INK2)
+    text(cr, px, 212, f"Firmware servo command   L = {sl}°   R = {sr}°", 13, INK2)
 
     # 2D kinematic sketch (y down, like the robot)
     cx, cy, sc = px + 160, 268, 0.95
@@ -183,12 +211,16 @@ def compose(view, py, th1, th2, o1, o2, a, b, p):
 
 
 def main():
-    solids = load_solids()
-    o1, o2 = centre(solids[3])[:2], centre(solids[4])[:2]     # servo axes
-    a0, b0, p0 = centre(solids[11])[:2], centre(solids[9])[:2], centre(solids[10])[:2]
+    raw = load_solids()
+    a0, b0, p0 = centre(raw[11])[:2], centre(raw[9])[:2], centre(raw[10])[:2]   # CAD joints
+    solids = adjust_to_100mm(raw)
+    o1, o2 = centre(solids[3])[:2], centre(solids[4])[:2]     # servo axes, now 100 mm apart
+    a0s, b0s = a0 + [SHIFT, 0], b0 - [SHIFT, 0]                # driven-link joints after the shift
     base = (o1 + o2) / 2
-    th_a0 = math.atan2(*(a0 - o1)[::-1])
-    th_b0 = math.atan2(*(b0 - o2)[::-1])
+    th_a0 = math.atan2(*(a0s - o1)[::-1])
+    th_b0 = math.atan2(*(b0s - o2)[::-1])
+    print(f"servo spacing {np.linalg.norm(o2 - o1):.1f} mm, links "
+          f"{np.linalg.norm(a0s - o1):.1f} / {np.linalg.norm(p0 - a0):.1f} mm")
 
     tmp = Path(tempfile.mkdtemp())
     static = [records(solids[i], col) for i, (role, col) in ROLES.items() if role == "static"]

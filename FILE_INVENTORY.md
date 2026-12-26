@@ -30,10 +30,12 @@ English descriptive filenames are used for standalone files. Native Inventor ass
 | `media/ansys-equivalent-elastic-strain.jpeg` | Ansys equivalent elastic strain |
 | `media/matlab-control-interface.jpeg` | Matlab control interface |
 | `media/robot-prototype-front-view.jpeg` | Robot prototype front view |
-| `media/robot-prototype.jpeg` | Robot prototype |
+| `media/robot-hero.jpg` | Robot prototype (main photo) |
 | `media/five-bar-animation.gif`, `.mp4` | 3D animation of the CAD assembly |
 | `media/calibration-vs-ik.png` | Calibration table vs. inverse kinematics |
 | `software/fivebar_servo_control/fivebar_servo_control.ino` | Arduino servo control firmware |
 | `tools/make_animation.py` | Builds the 3D animation from the STEP model |
 | `tools/render_mesh.c` | Small software renderer used by the animation script |
 | `tools/calibration_vs_ik.py` | Calibration vs. inverse kinematics analysis |
+| `tools/make_diagrams.py` | Draws the pipeline, kinematics and wiring diagrams |
+| `media/system-pipeline.png`, `kinematics.png`, `wiring.png` | Explanatory diagrams (SVG sources alongside) |
