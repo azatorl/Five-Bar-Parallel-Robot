@@ -1,3 +1,9 @@
-# Archived MATLAB applications
+# Original MATLAB applications
 
-Original App Designer files and text exports, organized for archival purposes. v1 is incomplete and uses an older serial protocol. v2 automatically tries COM7 and sends HOME on startup, so disconnect hardware before opening for review. The saved workspace is historical, not a clean configuration. Use the separately reconstructed helpers and offline preview for geometric simulation.
+The MATLAB App Designer apps used to control the robot, with text exports of their source code.
+
+- **v1** (`fivebar_gui.mlapp`): first version, with an earlier serial protocol.
+- **v2** (`denem2.mlapp`): final version used with the firmware in `software/fivebar_servo_control/`. It connects to COM7 and sends `HOME` when it starts, so change the port or disconnect the robot before opening it on another computer.
+- `fivebar_parameters.mat`: workspace saved during the project.
+
+For an offline simulation without hardware, use `control/reconstructed/fivebar_demo.m`.

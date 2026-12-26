@@ -1,3 +1,11 @@
+// Five-bar parallel robot: servo control firmware (Arduino Uno)
+// Serial commands at 9600 baud:
+//   HOME     -> move to the home position (Py = 80 mm)
+//   Y:100    -> move the end effector to Py = 100 mm (80-120 mm)
+//   A:95,85  -> set the left and right servo angles directly
+// Servo angles for a target height are interpolated from a calibration
+// table that was measured on the robot. Servos move 1 deg every 20 ms.
+
 #include <Servo.h>
 
 Servo leftServo;

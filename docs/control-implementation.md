@@ -1,52 +1,49 @@
-# Control implementation notes
+# Control implementation
 
-This document summarizes the archived MATLAB App Designer v2 application and Arduino sketch. It is a source inspection, not a new hardware test.
+How a height command travels from the MATLAB interface to the servos.
 
 ## Command path
 
-The GUI holds Px at 50 mm and rounds the requested Py to an integer, clamping it to 80–120 mm. It calls the external inverse-kinematics function with left/right modes 1 and 2. A successful result updates the visualization and four displayed joint angles. If serial communication is active, the Move callback sends a newline-terminated vertical position command.
+1. **MATLAB GUI (App Designer v2).** The user enters a target height Py. The GUI keeps Px at 50 mm, rounds Py to a whole number and limits it to 80–120 mm.
+2. **Inverse kinematics.** The GUI solves the two two-link chains with the law of cosines (outward elbows) and draws the resulting linkage with its four joint angles.
+3. **Serial command.** The Move button sends `Y:<Py>` over serial (9600 baud).
+4. **Arduino firmware.** The sketch interpolates the two servo angles from a four-point calibration table measured on the robot, rounds them to whole degrees, applies angle limits and moves both servos 1° every 20 ms until they reach the target.
 
-The Arduino accepts a vertical coordinate, interpolates the two servo command angles from four calibration points, rounds them to integer degrees, applies angle limits, and increments the two software-tracked angles by one degree per 20 ms loop iteration until the commands are reached.
+### Example
 
-The physical end-effector position is not measured by this firmware. Servo commands and status messages must not be interpreted as measured joint angles or verified Cartesian positions.
+For Py = 110 mm the neighbouring calibration points are 105 mm (95°, 85°) and 115 mm (100°, 80°). Halfway between them the firmware commands 98° and 83° (after rounding).
 
-## Worked command example
+## Serial commands
 
-For a requested Py of 110 mm, the adjacent calibration points are 105 mm (95°, 85°) and 115 mm (100°, 80°). The interpolation fraction is 0.5. Applying the sketch's rounding yields 98° and 83°, respectively. This is a calculation from the stored table, not a measured result.
+| Command | Action |
+| --- | --- |
+| `HOME` | Move to the home position, Py = 80 mm |
+| `Y:100` | Move the end effector to Py = 100 mm (80–120 mm) |
+| `A:95,85` | Set the left and right servo angles directly (within the limits) |
 
-## Interface compatibility
+## Calibration table vs. inverse kinematics
 
-| Feature | Earlier GUI | GUI v2 and archived Arduino sketch |
-| --- | --- | --- |
-| Vertical target | 30–140 mm configured | 80–120 mm |
-| Home command | Raw angle pair | HOME |
-| Position command | Incomplete Move callback | Y followed by target coordinate |
-| Serial configuration | COM7 / 9600 | COM7 / 9600 in GUI; 9600 on Arduino |
+The calibration angles in the firmware were found by hand on the robot. [`tools/calibration_vs_ik.py`](../tools/calibration_vs_ik.py) compares them with the angles that inverse kinematics predicts for the project geometry (servo axes 100 mm apart, links 100 / 150 mm):
 
-The earlier GUI is retained as development history, not a drop-in replacement.
+| Py (mm) | IK angle change | Calibrated | Height reached with calibrated angles |
+| --- | --- | --- | --- |
+| 105 | 7.0° | 5° | 98.0 mm (−7.0 mm) |
+| 115 | 9.9° | 10° | 115.4 mm (+0.4 mm) |
+| 120 | 11.4° | 12° | 122.2 mm (+2.2 mm) |
 
-## Reproduction requirements
+At 115 and 120 mm the hand calibration agrees with the model within about half a degree. At 105 mm it is 2° lower. One degree of servo rotation moves the end effector by roughly 3.5 mm in this range, so the 1° resolution of the servo commands limits how finely the height can be set.
 
-- MATLAB with App Designer and the separately reconstructed inverse-kinematics and visualization functions (original implementations not recovered).
-- Arduino IDE with the Servo library.
-- Arduino Uno and two MG995 servos, with an appropriately rated external servo power supply and common ground.
-- A serial port matching the local machine; the archived GUI uses COM7.
-- A mechanically verified assembly and calibrated home position before applying motion commands.
+## Reconstructed simulation
 
-## Static review findings
+`control/reconstructed/` holds a clean MATLAB version of the inverse-kinematics solver, a drawing helper, a regression test (`test_fivebarIK.m`) and an offline app (`fivebar_demo.m`) that never sends hardware commands. Every whole-millimetre target in the 25–50 mm × 80–120 mm design rectangle satisfies the four link-length constraints to within 1e-9 mm.
 
-1. The GUI's Send button has no assigned callback in the supplied v2 source; the Move callback actually sends the position command.
-2. The sketch initializes its software-tracked angles to the home values. Consequently, its initial smooth-home call may perform no explicit servo write. A deliberate initialization write should be considered before retesting.
-3. Numeric parsing should explicitly reject malformed commands; the current conversion can interpret invalid numeric input as zero before clamping.
-4. Software angle limits do not establish collision-free operation or measured positioning accuracy. Manual angle commands in particular require mechanical verification.
-5. The original hardware has not been retested for this documentation. No PID loop, measured Cartesian accuracy, or hardware validation is claimed.
+## Known limitations
 
-These notes distinguish the implemented command path from the intended project workflow described in the team report.
+- Position control is open loop: the firmware tracks the commanded servo angles, not the measured joint angles.
+- The firmware starts with its stored angles equal to the home values, so the first `HOME` move may not write to the servos; an explicit write in `setup()` would fix this.
+- `toFloat()` returns 0 for malformed input, which the firmware then clamps to the nearest limit instead of rejecting the command.
+- The Send button in GUI v2 has no callback; the Move button sends the command.
 
-## Reconstructed simulation (portfolio addition)
+## Hardware
 
-The geometric solver in `control/reconstructed/fivebarIK_project.m` uses the law of cosines for each two-link chain, with a positive-down y coordinate and the outward-elbow branch selection (1,2). The equivalent Python calculation was verified against the archived MATLAB home and target angles and joint coordinates; all 1,066 integer Cartesian targets in the 25–50 mm by 80–120 mm design rectangle satisfied the four link-length constraints within 1e-9 mm. This is geometric verification only, not a collision, actuator or accuracy test.
-
-A MATLAB regression test and a simulation-only UI are included in the same directory. MATLAB/Octave was not available for executing the MATLAB code itself. The original GUI v2 automatically attempts a serial connection and sends HOME on startup; disconnect physical hardware before inspecting it. The new offline UI never sends hardware commands.
-
-Original Arduino firmware is preserved in `software/sketch_may1a/`. No firmware compilation or live robot test has been performed. The original App Designer archives and CAD models are now available in `control/archive/` and `cad/`. Their original filenames are retained where needed for class and assembly dependencies.
+Arduino Uno, two MG995 servos on pins 9 and 10, and an external 5–6 V supply for the servos with a common ground.

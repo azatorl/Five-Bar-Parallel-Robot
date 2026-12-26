@@ -1,3 +1,8 @@
 # Mechanical design
 
-Team CAD deliverables: neutral STEP export and native Autodesk Inventor assembly/parts. Original metadata is preserved. The native project may require resolving local file paths in Inventor; the STEP is the portable option. Mechanical files and photographs are team work.
+Team CAD model of the robot.
+
+- `five-bar-robot-assembly.step`: full assembly in STEP format, opens in any CAD program.
+- `inventor/`: native Autodesk Inventor assembly (`Assembly4.iam`) and parts. Inventor may ask to resolve file paths when the project is opened on another computer.
+
+The STEP model has the servo axes 120 mm apart; the project code and the specification use 100 mm.

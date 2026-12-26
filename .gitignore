@@ -1,0 +1,3 @@
+# Compiled renderer and Python cache
+tools/render_mesh
+__pycache__/
